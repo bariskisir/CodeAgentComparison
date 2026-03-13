@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FocusFlow</title>
+  <style>
+    /* Reset & base */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #fce4ec 0%, #e8eaf6 50%, #e0f7fa 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 40px 16px;
+      color: #37474f;
+    }
+
+    /* App container */
+    .app {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    /* Header */
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 24px;
+      letter-spacing: -0.5px;
+      color: #455a64;
+    }
+    h1 span { color: #7c4dff; }
+
+    /* Input row */
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .input-row input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #d1c4e9;
+      border-radius: 12px;
+      font-size: 1rem;
+      outline: none;
+      background: #fff;
+      transition: border-color 0.2s;
+    }
+    .input-row input:focus { border-color: #7c4dff; }
+
+    .input-row button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 12px;
+      background: #7c4dff;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .input-row button:hover { background: #651fff; }
+    .input-row button:active { transform: scale(0.96); }
+
+    /* Task list */
+    .task-list { list-style: none; }
+
+    .task-list li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      margin-bottom: 8px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+      transition: box-shadow 0.2s, opacity 0.2s;
+    }
+    .task-list li:hover { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1); }
+
+    /* Task text — clickable to toggle complete */
+    .task-list li .text {
+      flex: 1;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: color 0.2s;
+      word-break: break-word;
+    }
+    .task-list li.done .text {
+      text-decoration: line-through;
+      color: #b0bec5;
+    }
+
+    /* Delete button */
+    .task-list li .delete {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: #cfd8dc;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, color 0.2s;
+      flex-shrink: 0;
+    }
+    .task-list li .delete:hover { background: #ffebee; color: #e53935; }
+
+    /* Empty state */
+    .empty {
+      text-align: center;
+      padding: 32px 0;
+      color: #b0bec5;
+      font-size: 0.95rem;
+    }
+
+    /* Counter */
+    .counter {
+      text-align: center;
+      margin-top: 16px;
+      font-size: 0.85rem;
+      color: #90a4ae;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <h1>Focus<span>Flow</span></h1>
+
+  <div class="input-row">
+    <input id="taskInput" type="text" placeholder="What needs to be done?" aria-label="New task">
+    <button id="addBtn">Add</button>
+  </div>
+
+  <ul class="task-list" id="taskList"></ul>
+
+  <p class="empty" id="empty">No tasks yet — add one above!</p>
+
+  <p class="counter" id="counter"></p>
+</div>
+
+<script>
+  /* ── State ──────────────────────────────────────────── */
+  // Each task: { id: number, text: string, done: boolean }
+  let tasks = JSON.parse(localStorage.getItem('focusflow_tasks') || '[]');
+
+  /* ── DOM refs ───────────────────────────────────────── */
+  const input   = document.getElementById('taskInput');
+  const addBtn  = document.getElementById('addBtn');
+  const list    = document.getElementById('taskList');
+  const empty   = document.getElementById('empty');
+  const counter = document.getElementById('counter');
+
+  /* ── Render ─────────────────────────────────────────── */
+  function render() {
+    list.innerHTML = '';
+
+    tasks.forEach(task => {
+      const li = document.createElement('li');
+      if (task.done) li.classList.add('done');
+
+      // Task text
+      const span = document.createElement('span');
+      span.className = 'text';
+      span.textContent = task.text;
+      span.addEventListener('click', () => toggleTask(task.id));
+
+      // Delete button
+      const btn = document.createElement('button');
+      btn.className = 'delete';
+      btn.textContent = '\u00d7';
+      btn.title = 'Delete task';
+      btn.addEventListener('click', () => deleteTask(task.id));
+
+      li.append(span, btn);
+      list.appendChild(li);
+    });
+
+    // Show/hide empty state
+    empty.style.display = tasks.length ? 'none' : 'block';
+
+    // Update counter
+    const remaining = tasks.filter(t => !t.done).length;
+    counter.textContent = tasks.length
+      ? `${remaining} task${remaining !== 1 ? 's' : ''} remaining`
+      : '';
+
+    save();
+  }
+
+  /* ── Actions ────────────────────────────────────────── */
+  function addTask() {
+    const text = input.value.trim();
+    if (!text) return;
+    tasks.push({ id: Date.now(), text, done: false });
+    input.value = '';
+    input.focus();
+    render();
+  }
+
+  function toggleTask(id) {
+    const task = tasks.find(t => t.id === id);
+    if (task) task.done = !task.done;
+    render();
+  }
+
+  function deleteTask(id) {
+    tasks = tasks.filter(t => t.id !== id);
+    render();
+  }
+
+  /* ── Persistence ────────────────────────────────────── */
+  function save() {
+    localStorage.setItem('focusflow_tasks', JSON.stringify(tasks));
+  }
+
+  /* ── Events ─────────────────────────────────────────── */
+  addBtn.addEventListener('click', addTask);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') addTask();
+  });
+
+  /* ── Init ───────────────────────────────────────────── */
+  render();
+</script>
+
+</body>
+</html>

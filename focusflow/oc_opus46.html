@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FocusFlow — Simple To-Do List</title>
+  <style>
+    /* ========== Reset & Base ========== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #fce4ec 0%, #e8eaf6 50%, #e0f7fa 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 40px 16px;
+      color: #37474f;
+    }
+
+    /* ========== App Container ========== */
+    .app {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+      width: 100%;
+      max-width: 520px;
+      padding: 36px 32px 28px;
+    }
+
+    /* ========== Header ========== */
+    .app h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 4px;
+      letter-spacing: -0.5px;
+    }
+
+    .app .subtitle {
+      text-align: center;
+      font-size: 0.875rem;
+      color: #78909c;
+      margin-bottom: 28px;
+    }
+
+    /* ========== Input Row ========== */
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .input-row input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      background: #fafafa;
+    }
+
+    .input-row input:focus {
+      border-color: #90caf9;
+      box-shadow: 0 0 0 3px rgba(144, 202, 249, 0.3);
+      background: #fff;
+    }
+
+    .input-row input::placeholder {
+      color: #b0bec5;
+    }
+
+    .btn-add {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #7c4dff, #536dfe);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-add:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(124, 77, 255, 0.35);
+    }
+
+    .btn-add:active {
+      transform: translateY(0);
+      opacity: 0.9;
+    }
+
+    /* ========== Task Counter ========== */
+    .task-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: #90a4ae;
+      margin-bottom: 12px;
+      padding: 0 4px;
+    }
+
+    .btn-clear {
+      background: none;
+      border: none;
+      color: #ef9a9a;
+      font-size: 0.8rem;
+      font-family: inherit;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .btn-clear:hover {
+      background: #ffebee;
+      color: #e53935;
+    }
+
+    /* ========== Task List ========== */
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* ========== Individual Task ========== */
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #f0f0f0;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.3s;
+      animation: slideIn 0.25s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .task-item:hover {
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    /* Custom checkbox */
+    .task-check {
+      width: 22px;
+      height: 22px;
+      border: 2px solid #cfd8dc;
+      border-radius: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .task-check:hover {
+      border-color: #90caf9;
+    }
+
+    .task-check.checked {
+      background: linear-gradient(135deg, #7c4dff, #536dfe);
+      border-color: transparent;
+    }
+
+    /* Checkmark SVG inside */
+    .task-check svg {
+      width: 14px;
+      height: 14px;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .task-check.checked svg {
+      opacity: 1;
+    }
+
+    /* Task text */
+    .task-text {
+      flex: 1;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.2s;
+      word-break: break-word;
+    }
+
+    .task-item.done .task-text {
+      text-decoration: line-through;
+      color: #b0bec5;
+    }
+
+    /* Delete button */
+    .btn-delete {
+      background: none;
+      border: none;
+      color: #cfd8dc;
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 6px;
+      line-height: 1;
+      transition: color 0.2s, background 0.2s;
+      flex-shrink: 0;
+      opacity: 0;
+    }
+
+    .task-item:hover .btn-delete {
+      opacity: 1;
+    }
+
+    /* Always visible on touch devices */
+    @media (hover: none) {
+      .task-item .btn-delete {
+        opacity: 1;
+      }
+    }
+
+    .btn-delete:hover {
+      color: #e53935;
+      background: #ffebee;
+    }
+
+    /* ========== Empty State ========== */
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: #b0bec5;
+    }
+
+    .empty-state .icon {
+      font-size: 2.5rem;
+      margin-bottom: 8px;
+      opacity: 0.6;
+    }
+
+    .empty-state p {
+      font-size: 0.9rem;
+    }
+
+    /* ========== Responsive ========== */
+    @media (max-width: 480px) {
+      body {
+        padding: 20px 12px;
+      }
+
+      .app {
+        padding: 28px 20px 22px;
+        border-radius: 16px;
+      }
+
+      .app h1 {
+        font-size: 1.5rem;
+      }
+
+      .input-row input {
+        padding: 11px 14px;
+      }
+
+      .btn-add {
+        padding: 11px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app">
+    <h1>FocusFlow</h1>
+    <p class="subtitle">Stay on track, one task at a time.</p>
+
+    <div class="input-row">
+      <input
+        type="text"
+        id="taskInput"
+        placeholder="What needs to be done?"
+        autocomplete="off"
+        aria-label="New task"
+      />
+      <button class="btn-add" id="btnAdd" aria-label="Add task">Add</button>
+    </div>
+
+    <div class="task-info">
+      <span id="taskCount"></span>
+      <button class="btn-clear" id="btnClear" style="display:none;">Clear completed</button>
+    </div>
+
+    <ul class="task-list" id="taskList"></ul>
+
+    <div class="empty-state" id="emptyState">
+      <div class="icon">&#9745;</div>
+      <p>No tasks yet. Add one above!</p>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================
+       FocusFlow — Vanilla JS To-Do App with localStorage
+       ========================================================== */
+
+    // ---- DOM references ----
+    const taskInput   = document.getElementById('taskInput');
+    const btnAdd      = document.getElementById('btnAdd');
+    const btnClear    = document.getElementById('btnClear');
+    const taskList    = document.getElementById('taskList');
+    const taskCount   = document.getElementById('taskCount');
+    const emptyState  = document.getElementById('emptyState');
+
+    // ---- State: array of { id, text, done } ----
+    let tasks = loadTasks();
+
+    // ---- Render on first load ----
+    render();
+
+    /* ----------------------------------------------------------
+       Event Listeners
+       ---------------------------------------------------------- */
+
+    // Add task via button click
+    btnAdd.addEventListener('click', addTask);
+
+    // Add task via Enter key
+    taskInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addTask();
+    });
+
+    // Clear all completed tasks
+    btnClear.addEventListener('click', () => {
+      tasks = tasks.filter((t) => !t.done);
+      saveTasks();
+      render();
+    });
+
+    // Delegate click events on the task list (toggle & delete)
+    taskList.addEventListener('click', (e) => {
+      const li = e.target.closest('.task-item');
+      if (!li) return;
+      const id = Number(li.dataset.id);
+
+      // Delete button clicked
+      if (e.target.closest('.btn-delete')) {
+        tasks = tasks.filter((t) => t.id !== id);
+        saveTasks();
+        render();
+        return;
+      }
+
+      // Toggle done state (clicking checkbox or text)
+      const task = tasks.find((t) => t.id === id);
+      if (task) {
+        task.done = !task.done;
+        saveTasks();
+        render();
+      }
+    });
+
+    /* ----------------------------------------------------------
+       Core Functions
+       ---------------------------------------------------------- */
+
+    /**
+     * Adds a new task from the input field.
+     * Trims whitespace and ignores empty strings.
+     */
+    function addTask() {
+      const text = taskInput.value.trim();
+      if (!text) return;
+
+      tasks.push({
+        id: Date.now(),     // simple unique id
+        text: text,
+        done: false,
+      });
+
+      taskInput.value = '';
+      taskInput.focus();
+      saveTasks();
+      render();
+    }
+
+    /**
+     * Renders the full task list to the DOM.
+     * Also updates the counter and empty-state visibility.
+     */
+    function render() {
+      // Build list HTML
+      taskList.innerHTML = tasks
+        .map(
+          (t) => `
+        <li class="task-item${t.done ? ' done' : ''}" data-id="${t.id}">
+          <div class="task-check${t.done ? ' checked' : ''}" role="checkbox" aria-checked="${t.done}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="4 12 10 18 20 6"/>
+            </svg>
+          </div>
+          <span class="task-text">${escapeHTML(t.text)}</span>
+          <button class="btn-delete" aria-label="Delete task">&times;</button>
+        </li>`
+        )
+        .join('');
+
+      // Update counter text
+      const total = tasks.length;
+      const done  = tasks.filter((t) => t.done).length;
+      taskCount.textContent = total
+        ? `${done} of ${total} completed`
+        : '';
+
+      // Show/hide "clear completed" button
+      btnClear.style.display = done > 0 ? 'inline-block' : 'none';
+
+      // Show/hide empty state
+      emptyState.style.display = total === 0 ? 'block' : 'none';
+    }
+
+    /* ----------------------------------------------------------
+       Persistence (localStorage)
+       ---------------------------------------------------------- */
+
+    /** Save current tasks array to localStorage. */
+    function saveTasks() {
+      try {
+        localStorage.setItem('focusflow_tasks', JSON.stringify(tasks));
+      } catch (e) {
+        // Silently fail if storage is unavailable (e.g. private mode)
+      }
+    }
+
+    /** Load tasks from localStorage, returning [] on failure. */
+    function loadTasks() {
+      try {
+        const raw = localStorage.getItem('focusflow_tasks');
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    /* ----------------------------------------------------------
+       Utilities
+       ---------------------------------------------------------- */
+
+    /** Escape HTML special characters to prevent XSS. */
+    function escapeHTML(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+  </script>
+
+</body>
+</html>

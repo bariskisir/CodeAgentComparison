@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FocusFlow</title>
+  <style>
+    /* Reset & Base */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #fdf2f8 0%, #e0e7ff 50%, #dbeafe 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+      color: #1e293b;
+    }
+
+    /* Container */
+    .container {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    /* Header */
+    h1 {
+      text-align: center;
+      font-size: 2.2rem;
+      font-weight: 700;
+      margin-bottom: 0.3rem;
+      background: linear-gradient(135deg, #7c3aed, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.95rem;
+      margin-bottom: 1.5rem;
+    }
+
+    /* Input Area */
+    .input-area {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .input-area input {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      font-size: 1rem;
+      background: #fff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+
+    .input-area input:focus {
+      border-color: #818cf8;
+      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.2);
+    }
+
+    .input-area input::placeholder {
+      color: #cbd5e1;
+    }
+
+    .input-area button {
+      padding: 0.75rem 1.5rem;
+      background: linear-gradient(135deg, #7c3aed, #6366f1);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+
+    .input-area button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+    }
+
+    .input-area button:active {
+      transform: translateY(0);
+    }
+
+    /* Task List */
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: #fff;
+      padding: 0.85rem 1rem;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+      transition: transform 0.15s, box-shadow 0.2s, opacity 0.3s;
+    }
+
+    .task-item:hover {
+      transform: translateX(2px);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .task-item.removing {
+      opacity: 0;
+      transform: translateX(30px);
+    }
+
+    .task-text {
+      flex: 1;
+      cursor: pointer;
+      font-size: 1rem;
+      user-select: none;
+      transition: color 0.2s, text-decoration 0.2s;
+    }
+
+    .task-text.completed {
+      text-decoration: line-through;
+      color: #94a3b8;
+    }
+
+    .delete-btn {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border: none;
+      border-radius: 8px;
+      color: #f87171;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.15s;
+    }
+
+    .delete-btn:hover {
+      background: #fef2f2;
+      transform: scale(1.15);
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: #94a3b8;
+    }
+
+    .empty-state .icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    /* Task count */
+    .task-count {
+      text-align: center;
+      margin-top: 1rem;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+
+    /* Responsive */
+    @media (max-width: 480px) {
+      h1 { font-size: 1.7rem; }
+      .input-area { flex-direction: column; }
+      .input-area button { width: 100%; }
+      .task-item { padding: 0.75rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>FocusFlow</h1>
+  <p class="subtitle">Stay focused. Get things done.</p>
+
+  <div class="input-area">
+    <input type="text" id="taskInput" placeholder="What needs to be done?" />
+    <button id="addBtn">Add</button>
+  </div>
+
+  <ul class="task-list" id="taskList"></ul>
+
+  <div class="empty-state" id="emptyState">
+    <div class="icon">✨</div>
+    <p>No tasks yet. Add one above!</p>
+  </div>
+
+  <div class="task-count" id="taskCount"></div>
+</div>
+
+<script>
+  // --- DOM references ---
+  const taskInput = document.getElementById('taskInput');
+  const addBtn = document.getElementById('addBtn');
+  const taskList = document.getElementById('taskList');
+  const emptyState = document.getElementById('emptyState');
+  const taskCount = document.getElementById('taskCount');
+
+  // --- State ---
+  let tasks = loadTasks();
+
+  // --- Load / Save to localStorage ---
+  function loadTasks() {
+    try {
+      return JSON.parse(localStorage.getItem('focusflow-tasks')) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveTasks() {
+    localStorage.setItem('focusflow-tasks', JSON.stringify(tasks));
+  }
+
+  // --- Render ---
+  function render() {
+    taskList.innerHTML = '';
+    emptyState.style.display = tasks.length === 0 ? 'block' : 'none';
+
+    const pending = tasks.filter(t => !t.completed).length;
+    taskCount.textContent = tasks.length > 0
+      ? `${pending} of ${tasks.length} task${tasks.length !== 1 ? 's' : ''} remaining`
+      : '';
+
+    tasks.forEach((task, index) => {
+      const li = document.createElement('li');
+      li.className = 'task-item';
+
+      const span = document.createElement('span');
+      span.className = 'task-text' + (task.completed ? ' completed' : '');
+      span.textContent = task.text;
+      span.addEventListener('click', () => toggleTask(index));
+
+      const btn = document.createElement('button');
+      btn.className = 'delete-btn';
+      btn.textContent = '✕';
+      btn.setAttribute('aria-label', 'Delete task');
+      btn.addEventListener('click', () => deleteTask(index));
+
+      li.appendChild(span);
+      li.appendChild(btn);
+      taskList.appendChild(li);
+    });
+  }
+
+  // --- Actions ---
+  function addTask() {
+    const text = taskInput.value.trim();
+    if (!text) return;
+    tasks.push({ text, completed: false });
+    taskInput.value = '';
+    saveTasks();
+    render();
+    taskInput.focus();
+  }
+
+  function toggleTask(index) {
+    tasks[index].completed = !tasks[index].completed;
+    saveTasks();
+    render();
+  }
+
+  function deleteTask(index) {
+    const item = taskList.children[index];
+    item.classList.add('removing');
+    setTimeout(() => {
+      tasks.splice(index, 1);
+      saveTasks();
+      render();
+    }, 250);
+  }
+
+  // --- Events ---
+  addBtn.addEventListener('click', addTask);
+  taskInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') addTask();
+  });
+
+  // --- Initial render ---
+  render();
+</script>
+
+</body>
+</html>

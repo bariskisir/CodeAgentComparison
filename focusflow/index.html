@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FocusFlow</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #ffffff;
+            color: #1f2933;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #111827;
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+        }
+
+        .intro {
+            display: grid;
+            gap: 20px;
+            max-width: 960px;
+            margin: 0 auto 30px;
+        }
+
+        .comparison-grid {
+            display: grid;
+            gap: 24px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .comparison-section {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 18px;
+            box-shadow: 0 10px 24px rgba(15,23,42,0.08);
+        }
+
+        .section-title {
+            color: #111827;
+            font-weight: 700;
+            font-size: 1.05rem;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .pair-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 18px;
+        }
+
+        .frame-container {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .frame-header {
+            background: #111827;
+            color: white;
+            padding: 12px 15px;
+            font-weight: bold;
+            font-size: 0.95rem;
+            text-align: center;
+        }
+
+        .frame-container iframe {
+            width: 100%;
+            height: 450px;
+            border: none;
+            display: block;
+        }
+
+        .prompt-box {
+            background: #f1f5f9;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: left;
+        }
+
+        .prompt-box h3 {
+            margin-bottom: 10px;
+        }
+
+        .prompt-box p {
+            font-family: monospace;
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 5px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <h1>FocusFlow</h1>
+    <div class="intro">
+        <div class="prompt-box">
+            <h3>Prompt Used:</h3>
+            <p>The Simplified AI Benchmark: "FocusFlow" App
+
+Task: Create a simple, elegant "To-Do List" web application called "FocusFlow."
+
+Core Functionality:
+
+Add Task: Users should be able to type a task and click an "Add" button or press Enter.
+
+Complete Task: Clicking on a task should toggle a "strikethrough" style to mark it as done.
+
+Delete Task: Each task should have a small "X" or "Delete" button to remove it from the list.
+
+Persistence (Bonus): Use localStorage so the tasks remain there even if the page is refreshed.
+
+Technical Requirements:
+
+Use HTML5, CSS3, and Vanilla JavaScript only.
+
+Keep everything in one single HTML file for easy testing.
+
+Styling: Make it look modern. Use a soft pastel background, centered layout, and nice hover effects on the buttons.
+
+Evaluation Criteria:
+
+Is the code clean and commented?
+
+Does the "Enter" key work for adding tasks? (UX detail)
+
+Is the design responsive (looks good on mobile)?</p>
+        </div>
+    </div>
+
+    <div class="comparison-grid">
+        <div class="comparison-section">
+            <div class="section-title">Model: gemini3flash</div>
+            <div class="pair-grid">
+                <div class="frame-container">
+                    <div class="frame-header">opencode</div>
+                    <iframe src="oc_gemini3flash.html" scrolling="no"></iframe>
+                </div>
+                <div class="frame-container">
+                    <div class="frame-header">claude code</div>
+                    <iframe src="cc_gemini3flash.html" scrolling="no"></iframe>
+                </div>
+            </div>
+        </div>
+
+        <div class="comparison-section">
+            <div class="section-title">Model: hunteralpha</div>
+            <div class="pair-grid">
+                <div class="frame-container">
+                    <div class="frame-header">opencode</div>
+                    <iframe src="oc_hunteralpha.html" scrolling="no"></iframe>
+                </div>
+                <div class="frame-container">
+                    <div class="frame-header">claude code</div>
+                    <iframe src="cc_hunteralpha.html" scrolling="no"></iframe>
+                </div>
+            </div>
+        </div>
+
+        <div class="comparison-section">
+            <div class="section-title">Model: minimax25</div>
+            <div class="pair-grid">
+                <div class="frame-container">
+                    <div class="frame-header">opencode</div>
+                    <iframe src="oc_minimax25.html" scrolling="no"></iframe>
+                </div>
+                <div class="frame-container">
+                    <div class="frame-header">claude code</div>
+                    <iframe src="cc_minimax25.html" scrolling="no"></iframe>
+                </div>
+            </div>
+        </div>
+
+        <div class="comparison-section">
+            <div class="section-title">Model: deepseekv32</div>
+            <div class="pair-grid">
+                <div class="frame-container">
+                    <div class="frame-header">opencode</div>
+                    <iframe src="oc_deepseekv32.html" scrolling="no"></iframe>
+                </div>
+                <div class="frame-container">
+                    <div class="frame-header">claude code</div>
+                    <iframe src="cc_deepseekv32.html" scrolling="no"></iframe>
+                </div>
+            </div>
+        </div>
+
+        <div class="comparison-section">
+            <div class="section-title">Model: healeralpha</div>
+            <div class="pair-grid">
+                <div class="frame-container">
+                    <div class="frame-header">opencode</div>
+                    <iframe src="oc_healeralpha.html" scrolling="no"></iframe>
+                </div>
+                <div class="frame-container">
+                    <div class="frame-header">claude code</div>
+                    <iframe src="cc_healeralpha.html" scrolling="no"></iframe>
+                </div>
+            </div>
+        </div>
+
+        <div class="comparison-section">
+            <div class="section-title">Model: opus46</div>
+            <div class="pair-grid">
+                <div class="frame-container">
+                    <div class="frame-header">opencode</div>
+                    <iframe src="oc_opus46.html" scrolling="no"></iframe>
+                </div>
+                <div class="frame-container">
+                    <div class="frame-header">claude code</div>
+                    <iframe src="cc_opus46.html" scrolling="no"></iframe>
+                </div>
+            </div>
+        </div>
+
+        <div class="comparison-section">
+            <div class="section-title">Model: sonnet46</div>
+            <div class="pair-grid">
+                <div class="frame-container">
+                    <div class="frame-header">opencode</div>
+                    <iframe src="oc_sonnet46.html" scrolling="no"></iframe>
+                </div>
+                <div class="frame-container">
+                    <div class="frame-header">claude code</div>
+                    <iframe src="cc_sonnet46.html" scrolling="no"></iframe>
+                </div>
+            </div>
+        </div>
+
+        <div class="comparison-section">
+            <div class="section-title">Model: stepfunstep35flashfree</div>
+            <div class="pair-grid">
+                <div class="frame-container">
+                    <div class="frame-header">opencode</div>
+                    <iframe src="oc_stepfunstep35flashfree.html" scrolling="no"></iframe>
+                </div>
+                <div class="frame-container">
+                    <div class="frame-header">claude code</div>
+                    <iframe src="cc_stepfunstep35flashfree.html" scrolling="no"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

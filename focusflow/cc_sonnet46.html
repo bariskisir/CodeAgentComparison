@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FocusFlow</title>
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #fce4ec 0%, #e8eaf6 50%, #e0f7fa 100%);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      padding: 1rem;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: #ffffffcc;
+      backdrop-filter: blur(12px);
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(120, 100, 200, 0.12);
+      padding: 2rem 2rem 1.5rem;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    /* ── Header ── */
+    h1 {
+      text-align: center;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #6c63ff;
+      letter-spacing: -0.5px;
+      margin-bottom: 0.25rem;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #9e9e9e;
+      margin-bottom: 1.5rem;
+    }
+
+    /* ── Input row ── */
+    .input-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    #task-input {
+      flex: 1;
+      padding: 0.65rem 1rem;
+      border: 2px solid #e0e0e0;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+      background: #fafafa;
+      color: #333;
+    }
+
+    #task-input:focus { border-color: #6c63ff; background: #fff; }
+    #task-input::placeholder { color: #bdbdbd; }
+
+    #add-btn {
+      padding: 0.65rem 1.2rem;
+      background: #6c63ff;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      line-height: 1;
+    }
+
+    #add-btn:hover  { background: #574fd6; }
+    #add-btn:active { transform: scale(0.95); }
+
+    /* ── Stats bar ── */
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: #9e9e9e;
+      margin-bottom: 0.75rem;
+      padding: 0 0.25rem;
+    }
+
+    /* ── Task list ── */
+    #task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-height: 55vh;
+      overflow-y: auto;
+      padding-right: 2px; /* prevent scrollbar overlap */
+    }
+
+    #task-list::-webkit-scrollbar { width: 4px; }
+    #task-list::-webkit-scrollbar-thumb { background: #d1c4e9; border-radius: 4px; }
+
+    /* ── Task item ── */
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.7rem 0.9rem;
+      background: #fff;
+      border: 1.5px solid #ede7f6;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+      user-select: none;
+    }
+
+    .task-item:hover {
+      border-color: #b39ddb;
+      box-shadow: 0 2px 8px rgba(108, 99, 255, 0.08);
+    }
+
+    /* Checkbox circle */
+    .task-check {
+      width: 20px;
+      height: 20px;
+      min-width: 20px;
+      border-radius: 50%;
+      border: 2px solid #b39ddb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, border-color 0.2s;
+      font-size: 0.7rem;
+      color: transparent;
+    }
+
+    /* Task label */
+    .task-label {
+      flex: 1;
+      font-size: 0.95rem;
+      color: #424242;
+      word-break: break-word;
+      transition: color 0.2s;
+    }
+
+    /* Delete button */
+    .delete-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #e0e0e0;
+      font-size: 1rem;
+      padding: 0.1rem 0.3rem;
+      border-radius: 6px;
+      transition: color 0.15s, background 0.15s;
+      line-height: 1;
+    }
+
+    .delete-btn:hover { color: #ef5350; background: #fce4ec; }
+
+    /* ── Completed state ── */
+    .task-item.done {
+      opacity: 0.65;
+    }
+
+    .task-item.done .task-check {
+      background: #6c63ff;
+      border-color: #6c63ff;
+      color: #fff;
+    }
+
+    .task-item.done .task-label {
+      text-decoration: line-through;
+      color: #9e9e9e;
+    }
+
+    /* ── Empty state ── */
+    .empty-state {
+      text-align: center;
+      padding: 2rem 0 1rem;
+      color: #bdbdbd;
+      font-size: 0.9rem;
+    }
+
+    .empty-state .emoji { font-size: 2rem; display: block; margin-bottom: 0.4rem; }
+
+    /* ── Clear completed link ── */
+    .footer {
+      margin-top: 1rem;
+      text-align: center;
+    }
+
+    #clear-btn {
+      background: none;
+      border: none;
+      font-size: 0.78rem;
+      color: #b39ddb;
+      cursor: pointer;
+      text-decoration: underline;
+      transition: color 0.15s;
+    }
+
+    #clear-btn:hover { color: #6c63ff; }
+
+    /* ── Mobile tweaks ── */
+    @media (max-width: 400px) {
+      .card { padding: 1.5rem 1.2rem 1rem; }
+      h1 { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h1>FocusFlow</h1>
+  <p class="subtitle">Stay focused, one task at a time.</p>
+
+  <div class="input-row">
+    <input
+      id="task-input"
+      type="text"
+      placeholder="What needs to be done?"
+      maxlength="200"
+      autocomplete="off"
+    />
+    <button id="add-btn" title="Add task">+</button>
+  </div>
+
+  <div class="stats">
+    <span id="stat-total">0 tasks</span>
+    <span id="stat-done">0 completed</span>
+  </div>
+
+  <ul id="task-list" aria-label="Task list"></ul>
+
+  <div class="empty-state" id="empty-state" hidden>
+    <span class="emoji">🌿</span>
+    Your list is clear — add something above!
+  </div>
+
+  <div class="footer">
+    <button id="clear-btn">Clear completed</button>
+  </div>
+</div>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────────────────
+  // Each task: { id: string, text: string, done: boolean }
+  let tasks = [];
+
+  // ── Persistence helpers ───────────────────────────────────────────────────
+  function save() {
+    localStorage.setItem('focusflow_tasks', JSON.stringify(tasks));
+  }
+
+  function load() {
+    try {
+      tasks = JSON.parse(localStorage.getItem('focusflow_tasks')) || [];
+    } catch {
+      tasks = [];
+    }
+  }
+
+  // ── DOM refs ──────────────────────────────────────────────────────────────
+  const input      = document.getElementById('task-input');
+  const addBtn     = document.getElementById('add-btn');
+  const list       = document.getElementById('task-list');
+  const emptyState = document.getElementById('empty-state');
+  const statTotal  = document.getElementById('stat-total');
+  const statDone   = document.getElementById('stat-done');
+  const clearBtn   = document.getElementById('clear-btn');
+
+  // ── Render ────────────────────────────────────────────────────────────────
+  function render() {
+    list.innerHTML = '';
+
+    // Empty state visibility
+    emptyState.hidden = tasks.length > 0;
+
+    // Stats
+    const doneCount = tasks.filter(t => t.done).length;
+    statTotal.textContent = `${tasks.length} task${tasks.length !== 1 ? 's' : ''}`;
+    statDone.textContent  = `${doneCount} completed`;
+
+    // Build list items
+    tasks.forEach(task => {
+      const li = document.createElement('li');
+      li.className = 'task-item' + (task.done ? ' done' : '');
+      li.dataset.id = task.id;
+
+      // Checkbox circle
+      const check = document.createElement('span');
+      check.className = 'task-check';
+      check.textContent = task.done ? '✓' : '';
+      check.setAttribute('aria-hidden', 'true');
+
+      // Label
+      const label = document.createElement('span');
+      label.className = 'task-label';
+      label.textContent = task.text;
+
+      // Delete button
+      const del = document.createElement('button');
+      del.className = 'delete-btn';
+      del.textContent = '✕';
+      del.title = 'Delete task';
+      del.setAttribute('aria-label', `Delete "${task.text}"`);
+
+      // Toggle done on click (anywhere except delete btn)
+      li.addEventListener('click', e => {
+        if (e.target === del) return; // handled separately
+        toggleTask(task.id);
+      });
+
+      del.addEventListener('click', e => {
+        e.stopPropagation();
+        deleteTask(task.id);
+      });
+
+      li.append(check, label, del);
+      list.appendChild(li);
+    });
+  }
+
+  // ── Actions ───────────────────────────────────────────────────────────────
+  function addTask() {
+    const text = input.value.trim();
+    if (!text) return;
+
+    tasks.push({
+      id: crypto.randomUUID(),
+      text,
+      done: false,
+    });
+
+    input.value = '';
+    save();
+    render();
+  }
+
+  function toggleTask(id) {
+    const task = tasks.find(t => t.id === id);
+    if (task) {
+      task.done = !task.done;
+      save();
+      render();
+    }
+  }
+
+  function deleteTask(id) {
+    tasks = tasks.filter(t => t.id !== id);
+    save();
+    render();
+  }
+
+  function clearCompleted() {
+    tasks = tasks.filter(t => !t.done);
+    save();
+    render();
+  }
+
+  // ── Event listeners ───────────────────────────────────────────────────────
+  addBtn.addEventListener('click', addTask);
+
+  // Press Enter to add task
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') addTask();
+  });
+
+  clearBtn.addEventListener('click', clearCompleted);
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+  load();
+  render();
+</script>
+
+</body>
+</html>
