@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FocusFlow - To‑Do List</title>
+<style>
+  :root {
+    --bg: #f0f7ff;
+    --card: #fff;
+    --primary: #5c9ead;
+    --accent: #ff9a9e;
+    --text: #333;
+  }
+  body {
+    margin:0;
+    font-family:Arial,Helvetica,sans-serif;
+    background:var(--bg);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+  }
+  .app {
+    background:var(--card);
+    padding:2rem;
+    border-radius:12px;
+    box-shadow:0 4px 12px rgba(0,0,0,0.1);
+    width:90%;
+    max-width:420px;
+  }
+  h1{
+    text-align:center;
+    color:var(--primary);
+    margin-bottom:1rem;
+  }
+  #new-task{
+    width:calc(100% - 60px);
+    padding:.5rem;
+    border:1px solid #ddd;
+    border-radius:4px;
+    font-size:1rem;
+  }
+  #add-btn{
+    padding:.5rem 1rem;
+    margin-left:.5rem;
+    background:var(--primary);
+    color:#fff;
+    border:none;
+    border-radius:4px;
+    cursor:pointer;
+    transition:background .2s;
+  }
+  #add-btn:hover{background:#4a8b9e;}
+  ul{
+    list-style:none;
+    padding:0;
+    margin-top:1rem;
+  }
+  li{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:.5rem 0;
+    border-bottom:1px solid #eee;
+    cursor:pointer;
+  }
+  li.done{text-decoration:line-through;color:#888;}
+  .del{
+    background:transparent;
+    border:none;
+    color:var(--accent);
+    font-weight:bold;
+    cursor:pointer;
+    opacity:.6;
+    transition:opacity .2s;
+  }
+  .del:hover{opacity:1;}
+  @media (max-width:480px){
+    .app{padding:1.5rem;}
+    #new-task{font-size:.9rem;}
+    #add-btn{font-size:.9rem;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>FocusFlow</h1>
+  <div>
+    <input id="new-task" type="text" placeholder="New task...">
+    <button id="add-btn">Add</button>
+  </div>
+  <ul id="tasks"></ul>
+</div>
+<script>
+  const input=document.getElementById('new-task');
+  const btn=document.getElementById('add-btn');
+  const list=document.getElementById('tasks');
+
+  // Load saved tasks
+  const saved=JSON.parse(localStorage.getItem('tasks')||'[]');
+  saved.forEach(t=>addItem(t.text,t.done));
+
+  function addItem(text,done=false){
+    if(!text.trim())return;
+    const li=document.createElement('li');
+    li.textContent=text;
+    if(done)li.classList.add('done');
+    li.addEventListener('click',()=>li.classList.toggle('done')&&save());
+    const del=document.createElement('button');
+    del.className='del';
+    del.textContent='✕';
+    del.addEventListener('click',e=>{e.stopPropagation();li.remove();save();});
+    li.appendChild(del);
+    list.appendChild(li);
+    save();
+  }
+
+  function save(){
+    const tasks=[...list.children].map(li=>({text:li.firstChild.textContent,done:li.classList.contains('done')}));
+    localStorage.setItem('tasks',JSON.stringify(tasks));
+  }
+
+  btn.addEventListener('click',()=>{addItem(input.value);input.value='';input.focus();});
+  input.addEventListener('keydown',e=>{if(e.key==='Enter'){addItem(input.value);input.value='';}});
+</script>
+</body>
+</html>

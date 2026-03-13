@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FocusFlow - To-Do List</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f4f8; /* Soft pastel background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        #app {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        #task-input {
+            width: calc(100% - 70px);
+            padding: 10px;
+            margin-right: 10px;
+        }
+        button {
+            padding: 10px 15px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+        li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+        }
+        li.done {
+            text-decoration: line-through;
+            color: #999;
+        }
+        .delete {
+            background: #f44336;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+        .delete:hover {
+            background: #d32f2f;
+        }
+        @media (max-width: 480px) {
+            #app {
+                padding: 15px;
+            }
+            #task-input {
+                width: calc(100% - 60px);
+                padding: 8px;
+            }
+            button {
+                padding: 8px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <h1>FocusFlow</h1>
+        <input type="text" id="task-input" placeholder="Add a new task...">
+        <button id="add-task">Add</button>
+        <ul id="task-list"></ul>
+    </div>
+
+    <script>
+        // Load tasks from localStorage
+        function loadTasks() {
+            const tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+            const taskList = document.getElementById('task-list');
+            taskList.innerHTML = '';
+            tasks.forEach(task => {
+                addTaskToDOM(task.text, task.done);
+            });
+        }
+
+        // Save tasks to localStorage
+        function saveTasks() {
+            const tasks = [];
+            document.querySelectorAll('#task-list li').forEach(li => {
+                tasks.push({
+                    text: li.firstChild.textContent,
+                    done: li.classList.contains('done')
+                });
+            });
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+        }
+
+        // Add task to DOM
+        function addTaskToDOM(text, done = false) {
+            const taskList = document.getElementById('task-list');
+            const li = document.createElement('li');
+            li.textContent = text;
+            if (done) li.classList.add('done');
+
+            // Toggle done on click
+            li.addEventListener('click', () => {
+                li.classList.toggle('done');
+                saveTasks();
+            });
+
+            // Delete button
+            const deleteBtn = document.createElement('button');
+            deleteBtn.textContent = 'X';
+            deleteBtn.classList.add('delete');
+            deleteBtn.addEventListener('click', (e) => {
+                e.stopPropagation(); // Prevent triggering li click
+                taskList.removeChild(li);
+                saveTasks();
+            });
+
+            li.appendChild(deleteBtn);
+            taskList.appendChild(li);
+        }
+
+        // Add task handler
+        function addTask() {
+            const input = document.getElementById('task-input');
+            if (input.value.trim()) {
+                addTaskToDOM(input.value);
+                saveTasks();
+                input.value = '';
+            }
+        }
+
+        // Event listeners
+        document.getElementById('add-task').addEventListener('click', addTask);
+        document.getElementById('task-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addTask();
+        });
+
+        // Initial load
+        loadTasks();
+    </script>
+</body>
+</html>

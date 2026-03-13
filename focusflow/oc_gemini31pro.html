@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FocusFlow</title>
+    <style>
+        /* CSS Variables for consistent theming */
+        :root {
+            --bg-color: #f4f1ea; /* Soft pastel beige */
+            --container-bg: #ffffff;
+            --text-main: #333333;
+            --text-muted: #888888;
+            --primary-color: #8da4d0; /* Soft pastel blue */
+            --primary-hover: #758ebd;
+            --delete-color: #e5989b; /* Soft pastel red */
+            --delete-hover: #d57a7e;
+            --border-color: #eaeaea;
+        }
+
+        /* Basic Reset */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Centered layout and pastel background */
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        /* Main application container */
+        .app-container {
+            background-color: var(--container-bg);
+            width: 100%;
+            max-width: 450px;
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        /* Typography */
+        h1 {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            color: var(--primary-color);
+            letter-spacing: -0.5px;
+        }
+
+        /* Input Group: Flexbox for alignment */
+        .input-group {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-color);
+        }
+
+        /* Buttons */
+        button {
+            border: none;
+            cursor: pointer;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-add {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+        }
+
+        .btn-add:hover {
+            background-color: var(--primary-hover);
+        }
+
+        /* Task List */
+        ul {
+            list-style: none;
+        }
+
+        .task-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .task-item:last-child {
+            border-bottom: none;
+        }
+
+        .task-item:hover {
+            background-color: #fafafa;
+        }
+
+        /* Task text and completion state */
+        .task-text {
+            flex: 1;
+            font-size: 1.05rem;
+            transition: color 0.2s ease, text-decoration-color 0.2s ease;
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        /* Delete Button */
+        .btn-delete {
+            background-color: transparent;
+            color: var(--delete-color);
+            font-size: 1.25rem;
+            padding: 0.25rem 0.5rem;
+            margin-left: 1rem;
+            opacity: 0.6;
+        }
+
+        .btn-delete:hover {
+            opacity: 1;
+            color: var(--delete-hover);
+            background-color: rgba(229, 152, 155, 0.1); /* Very soft red background on hover */
+        }
+
+        /* Responsive Design: Adjustments for smaller screens */
+        @media (max-width: 480px) {
+            .app-container {
+                padding: 1.5rem;
+            }
+            h1 {
+                font-size: 1.75rem;
+            }
+            .btn-add {
+                padding: 0.75rem 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>FocusFlow</h1>
+        
+        <div class="input-group">
+            <input type="text" id="taskInput" placeholder="What needs to be done?">
+            <button id="addButton" class="btn-add">Add</button>
+        </div>
+
+        <ul id="taskList">
+            <!-- Tasks will be injected here by JavaScript -->
+        </ul>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // DOM Elements
+            const taskInput = document.getElementById('taskInput');
+            const addButton = document.getElementById('addButton');
+            const taskList = document.getElementById('taskList');
+
+            // State: Load tasks from localStorage or initialize an empty array
+            let tasks = JSON.parse(localStorage.getItem('focusflow_tasks')) || [];
+
+            // Core Function: Render the task list to the DOM
+            function renderTasks() {
+                // Clear current list
+                taskList.innerHTML = '';
+
+                // Iterate through the state array and build HTML
+                tasks.forEach(task => {
+                    const li = document.createElement('li');
+                    li.className = `task-item ${task.completed ? 'completed' : ''}`;
+                    li.dataset.id = task.id; // Store ID for event delegation
+
+                    // Create text span
+                    const span = document.createElement('span');
+                    span.className = 'task-text';
+                    span.textContent = task.text;
+
+                    // Create delete button
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.className = 'btn-delete';
+                    deleteBtn.innerHTML = '&times;'; // 'X' symbol
+                    deleteBtn.setAttribute('aria-label', 'Delete task');
+
+                    // Append elements to list item
+                    li.appendChild(span);
+                    li.appendChild(deleteBtn);
+
+                    // Append list item to ul
+                    taskList.appendChild(li);
+                });
+
+                // Persist to localStorage after every render
+                saveTasks();
+            }
+
+            // Core Function: Save current state to localStorage
+            function saveTasks() {
+                localStorage.setItem('focusflow_tasks', JSON.stringify(tasks));
+            }
+
+            // Core Function: Add a new task
+            function addTask() {
+                const text = taskInput.value.trim();
+                
+                // Prevent adding empty tasks
+                if (text !== '') {
+                    const newTask = {
+                        id: Date.now().toString(), // Simple unique ID
+                        text: text,
+                        completed: false
+                    };
+                    
+                    tasks.push(newTask);
+                    taskInput.value = ''; // Clear input field
+                    renderTasks();
+                }
+            }
+
+            // Core Function: Toggle completion status
+            function toggleTask(id) {
+                tasks = tasks.map(task => 
+                    task.id === id ? { ...task, completed: !task.completed } : task
+                );
+                renderTasks();
+            }
+
+            // Core Function: Delete a task
+            function deleteTask(id) {
+                tasks = tasks.filter(task => task.id !== id);
+                renderTasks();
+            }
+
+            // Event Listeners
+
+            // 1. Click on "Add" button
+            addButton.addEventListener('click', addTask);
+
+            // 2. Press "Enter" key in input field
+            taskInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    addTask();
+                }
+            });
+
+            // 3. Event Delegation for clicking on tasks (toggle or delete)
+            taskList.addEventListener('click', (e) => {
+                // Find the closest task item relative to the click
+                const taskItem = e.target.closest('.task-item');
+                
+                if (!taskItem) return;
+
+                const taskId = taskItem.dataset.id;
+
+                // If the delete button was clicked
+                if (e.target.classList.contains('btn-delete')) {
+                    deleteTask(taskId);
+                } 
+                // Otherwise, the task item itself was clicked (toggle complete)
+                else {
+                    toggleTask(taskId);
+                }
+            });
+
+            // Initial render on page load
+            renderTasks();
+        });
+    </script>
+</body>
+</html>

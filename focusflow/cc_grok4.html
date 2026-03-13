@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FocusFlow</title>
+    <style>
+        /* Global Styles */
+        body {
+            background-color: #f0f4f8;
+            font-family: sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #app {
+            max-width: 600px;
+            width: 100%;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+
+        /* Task Input Section */
+        form {
+            display: flex;
+            margin-bottom: 20px;
+        }
+
+        #task-input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+
+        #add-task {
+            padding: 10px 20px;
+            margin-left: 10px;
+            background: #a8d5e5;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        #add-task:hover {
+            background: #7bbed3;
+        }
+
+        /* Task List Styles */
+        #task-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        #task-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 10px;
+            margin-bottom: 10px;
+            transition: box-shadow 0.3s;
+        }
+
+        #task-list li:hover {
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+        }
+
+        #task-list li .task-text {
+            flex: 1;
+            cursor: pointer;
+        }
+
+        #task-list li .completed {
+            text-decoration: line-through;
+            color: #888;
+        }
+
+        #task-list li .delete {
+            background: #ff6b6b;
+            border: none;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        #task-list li .delete:hover {
+            background: #e55a5a;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 480px) {
+            #app {
+                padding: 10px;
+            }
+
+            form {
+                flex-direction: column;
+            }
+
+            #add-task {
+                margin-left: 0;
+                margin-top: 10px;
+            }
+
+            #task-input {
+                margin-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <h1>FocusFlow</h1>
+        <form id="task-form">
+            <input type="text" id="task-input" placeholder="Add a new task...">
+            <button id="add-task">Add</button>
+        </form>
+        <ul id="task-list"></ul>
+    </div>
+
+    <script>
+        // Task array - source of truth
+        let tasks = [];
+
+        // Load tasks from localStorage
+        function loadTasks() {
+            const storedTasks = localStorage.getItem('focusflow-tasks');
+            if (storedTasks) {
+                try {
+                    tasks = JSON.parse(storedTasks);
+                } catch (error) {
+                    console.error('Error parsing localStorage tasks:', error);
+                    tasks = []; // Fallback to empty array
+                }
+            }
+            renderTasks();
+        }
+
+        // Save tasks to localStorage
+        function saveTasks() {
+            localStorage.setItem('focusflow-tasks', JSON.stringify(tasks));
+        }
+
+        // Render tasks to the DOM
+        function renderTasks() {
+            const taskList = document.getElementById('task-list');
+            taskList.innerHTML = ''; // Clear existing list
+
+            tasks.forEach((task, index) => {
+                const li = document.createElement('li');
+
+                const span = document.createElement('span');
+                span.className = 'task-text';
+                span.textContent = task.text;
+                if (task.completed) {
+                    span.classList.add('completed');
+                }
+                span.addEventListener('click', () => toggleComplete(index));
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'delete';
+                deleteBtn.textContent = 'X';
+                deleteBtn.addEventListener('click', () => deleteTask(index));
+
+                li.appendChild(span);
+                li.appendChild(deleteBtn);
+                taskList.appendChild(li);
+            });
+        }
+
+        // Add a new task
+        function addTask(text) {
+            if (text.trim() === '') return; // Ignore empty tasks
+            tasks.push({ text: text.trim(), completed: false });
+            renderTasks();
+            saveTasks();
+        }
+
+        // Toggle task completion
+        function toggleComplete(index) {
+            tasks[index].completed = !tasks[index].completed;
+            renderTasks();
+            saveTasks();
+        }
+
+        // Delete a task
+        function deleteTask(index) {
+            tasks.splice(index, 1);
+            renderTasks();
+            saveTasks();
+        }
+
+        // Event listeners
+        document.addEventListener('DOMContentLoaded', loadTasks);
+
+        const form = document.getElementById('task-form');
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('task-input');
+            addTask(input.value);
+            input.value = ''; // Clear input
+        });
+
+        // Enter key support (already handled by form submit)
+    </script>
+</body>
+</html>

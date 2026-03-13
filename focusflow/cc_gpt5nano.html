@@ -1,0 +1,313 @@
+<!doctype html>
+  <html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FocusFlow - To-Do List</title>
+    <style>
+      /* Global / Theme */
+      :root {
+        --bg1: #f9f7ff;
+        --bg2: #e7f7ff;
+        --bg3: #fff;
+        --text: #1f2937;
+        --muted: #6b7280;
+        --primary: #7bd3d4;
+        --accent: #b4e4ff;
+        --line: #e5e7eb;
+        --done: #6b7280;
+      }
+
+      /* Page background: soft pastel gradient */
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 60%, #fff 100%);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto;
+        color: var(--text);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      /* Centered app card */
+      .app {
+        width: min(720px, 92vw);
+        margin: 6vh auto;
+        background: var(--bg3);
+        border-radius: 16px;
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.08);
+        padding: 28px;
+      }
+
+      h1 {
+        font-size: 1.8rem;
+        margin: 0 0 6px;
+        text-align: center;
+        letter-spacing: .2px;
+      }
+
+      p.subtitle {
+        text-align: center;
+        margin: 0 0 20px;
+        color: var(--muted);
+        font-size: .95rem;
+      }
+
+      /* Form: input + Add button */
+      form#taskForm {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 12px;
+      }
+
+      input#taskInput {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        font-size: 1rem;
+        outline: none;
+        background: #fff;
+      }
+
+      input#taskInput:focus {
+        border-color: #9bd6ff;
+        box-shadow: 0 0 0 4px rgba(155, 214, 255, 0.25);
+      }
+
+      button.add-btn {
+        padding: 12px 16px;
+        border-radius: 10px;
+        border: none;
+        background: #8bd7c9;
+        color: #053b2b;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform .1s ease, background .2s;
+      }
+
+      button.add-btn:hover {
+        background: #a0e3d8;
+      }
+
+      button.add-btn:active {
+        transform: translateY(1px) scale(0.98);
+      }
+
+      /* Task list */
+      ul#taskList {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        border-top: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: auto;
+        max-height: 48vh;
+      }
+
+      .task-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 12px;
+        border-bottom: 1px solid var(--line);
+        background: #fff;
+      }
+
+      .task-item:hover {
+        background: #f9faff;
+      }
+
+      .task-text {
+        cursor: pointer;
+        padding: 0 6px;
+        user-select: none;
+        font-size: 1rem;
+      }
+
+      .task-text.done {
+        text-decoration: line-through;
+        color: var(--done);
+      }
+
+      .delete-btn {
+        border: none;
+        background: transparent;
+        color: #c0392b;
+        font-size: 0.95rem;
+        padding: 6px 8px;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+
+      .delete-btn:hover {
+        background: #fee2e2;
+      }
+
+      /* Empty state text */
+      .empty {
+        text-align: center;
+        color: var(--muted);
+        padding: 24px 8px;
+        display: none;
+      }
+
+      /* Small devices: ensure good tap targets and readability */
+      @media (max-width: 520px) {
+        h1 { font-size: 1.6rem; }
+        form#taskForm { gap: 6px; }
+        input#taskInput { padding: 12px; font-size: 1rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app" role="main" aria-label="FocusFlow To-Do App">
+      <h1>FocusFlow</h1>
+      <p class="subtitle">A simple, elegant focus-driven to-do list. Press Enter to add a task.</p>
+
+      <!-- Add Task -->
+      <form id="taskForm" autocomplete="off" aria-label="Add new task">
+        <input id="taskInput" type="text" placeholder="Add a new task..." aria-label="New task" />
+        <button class="add-btn" type="submit" aria-label="Add task">Add</button>
+      </form>
+
+      <!-- Tasks -->
+      <ul id="taskList" aria-label="Task list"></ul>
+
+      <!-- Empty state -->
+      <div id="empty" class="empty" aria-live="polite">No tasks yet. Start by adding your first focus!</div>
+    </main>
+
+    <script>
+      // FocusFlow: simple vanilla JS To-Do with localStorage persistence
+
+      const TASKS_KEY = "focusflow_tasks";
+      let tasks = [];
+
+      // DOM elements
+      const taskForm = document.getElementById("taskForm");
+      const taskInput = document.getElementById("taskInput");
+      const taskList = document.getElementById("taskList");
+      const emptyEl = document.getElementById("empty");
+
+      // Load tasks from localStorage
+      function loadTasks() {
+        try {
+          const raw = localStorage.getItem(TASKS_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      // Persist tasks to localStorage
+      function saveTasks() {
+        localStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
+      }
+
+      // Render the task list
+      function renderTasks() {
+        // Clear current list
+        taskList.innerHTML = "";
+
+        if (tasks.length === 0) {
+          emptyEl.style.display = "block";
+          return;
+        } else {
+          emptyEl.style.display = "none";
+        }
+
+        // Create list items
+        for (const t of tasks) {
+          const li = document.createElement("li");
+          li.className = "task-item";
+          li.dataset.id = String(t.id);
+
+          const span = document.createElement("span");
+          span.className = "task-text" + (t.done ? " done" : "");
+          span.textContent = t.text;
+          // Clicking the text toggles completion
+          // (Event delegation handles this on the parent click as well)
+          li.appendChild(span);
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "delete-btn";
+          delBtn.textContent = "✕";
+          delBtn.setAttribute("aria-label", "Delete task");
+          li.appendChild(delBtn);
+
+          taskList.appendChild(li);
+        }
+      }
+
+      // Add a new task
+      function addTask(text) {
+        const newTask = {
+          id: Date.now(),
+          text: text,
+          done: false
+        };
+        tasks.push(newTask);
+        saveTasks();
+        renderTasks();
+      }
+
+      // Toggle complete state
+      function toggleTask(id) {
+        const t = tasks.find(x => String(x.id) === String(id));
+        if (t) {
+          t.done = !t.done;
+          saveTasks();
+          renderTasks();
+        }
+      }
+
+      // Delete a task
+      function deleteTask(id) {
+        tasks = tasks.filter(x => String(x.id) !== String(id));
+        saveTasks();
+        renderTasks();
+      }
+
+      // Initialize
+      document.addEventListener("DOMContentLoaded", () => {
+        tasks = loadTasks();
+        renderTasks();
+
+        // Focus input for quick entry
+        taskInput.focus();
+      });
+
+      // Form submission: Add task on Enter / button click
+      taskForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const text = taskInput.value.trim();
+        if (text.length > 0) {
+          addTask(text);
+          taskInput.value = "";
+          taskInput.focus();
+        }
+      });
+
+      // Event delegation for list interactions
+      taskList.addEventListener("click", (e) => {
+        const item = e.target.closest(".task-item");
+        if (!item) return;
+
+        const id = item.dataset.id;
+
+        if (e.target.classList.contains("delete-btn")) {
+          deleteTask(id);
+        } else if (e.target.classList.contains("task-text")) {
+          toggleTask(id);
+        } else {
+          // If user clicked somewhere else on the row, also toggle
+          toggleTask(id);
+        }
+      });
+    </script>
+  </body>
+  </html>

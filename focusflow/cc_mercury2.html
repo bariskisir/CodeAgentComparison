@@ -1,0 +1,212 @@
+  <!DOCTYPE html>
+  <html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>FocusFlow – To‑Do List</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+      /* Soft pastel background and centered layout */
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: #f0f6ff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        color: #333;
+      }
+
+      h1 {
+        margin-top: 2rem;
+        color: #4a90e2;
+      }
+
+      .container {
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,.1);
+        padding: 1.5rem;
+        width: 90%;
+        max-width: 420px;
+        margin: 1rem;
+      }
+
+      .input-group {
+        display: flex;
+        gap: .5rem;
+      }
+
+      input[type="text"] {
+        flex: 1;
+        padding: .6rem 1rem;
+        border: 1px solid #cbd5e0;
+        border-radius: 8px;
+        font-size: 1rem;
+        outline: none;
+        transition: border-color .2s;
+      }
+
+      input[type="text"]:focus {
+        border-color: #4a90e2;
+      }
+
+      button {
+        padding: .6rem 1rem;
+        background: #4a90e2;
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 1rem;
+        transition: background .2s;
+      }
+
+      button:hover {
+        background: #357abd;
+      }
+
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 1rem 0 0;
+      }
+
+      li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: .5rem 0;
+        border-bottom: 1px solid #e2e8f0;
+      }
+
+      li:last-child {
+        border-bottom: none;
+      }
+
+      .task-text {
+        flex: 1;
+        cursor: pointer;
+        padding-right: .5rem;
+      }
+
+      .task-text.completed {
+        text-decoration: line-through;
+        color: #718096;
+      }
+
+      .delete-btn {
+        background: transparent;
+        border: none;
+        color: #e53e3e;
+        font-weight: bold;
+        cursor: pointer;
+        font-size: 1.2rem;
+        line-height: 1;
+        padding: 0 .2rem;
+        transition: color .2s;
+      }
+
+      .delete-btn:hover {
+        color: #c53030;
+      }
+
+      @media (max-width: 480px) {
+        .container {
+          margin: .5rem;
+          padding: 1rem;
+        }
+
+        button {
+          font-size: .9rem;
+        }
+
+        input[type="text"] {
+          font-size: .9rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>FocusFlow</h1>
+    <div class="container">
+      <div class="input-group">
+        <input id="taskInput" type="text" placeholder="What needs to be done?">
+        <button id="addBtn">Add</button>
+      </div>
+      <ul id="taskList"></ul>
+    </div>
+
+    <script>
+      // Load persisted tasks from localStorage
+      const storageKey = 'focusflowTasks';
+      const taskListEl = document.getElementById('taskList');
+      const taskInput = document.getElementById('taskInput');
+      const addBtn = document.getElementById('addBtn');
+
+      // Tasks are stored as an array of objects: {text, completed}
+      let tasks = JSON.parse(localStorage.getItem(storageKey) || '[]');
+
+      // Render the whole list
+      function render() {
+        taskListEl.innerHTML = '';
+        tasks.forEach((t, i) => {
+          const li = document.createElement('li');
+
+          const span = document.createElement('span');
+          span.textContent = t.text;
+          span.className = 'task-text' + (t.completed ? ' completed' : '');
+          span.onclick = () => toggleComplete(i);
+          li.appendChild(span);
+
+          const delBtn = document.createElement('button');
+          delBtn.innerHTML = '&times;';
+          delBtn.className = 'delete-btn';
+          delBtn.title = 'Delete';
+          delBtn.onclick = () => deleteTask(i);
+          li.appendChild(delBtn);
+
+          taskListEl.appendChild(li);
+        });
+      }
+
+      // Persist tasks to localStorage
+      function save() {
+        localStorage.setItem(storageKey, JSON.stringify(tasks));
+      }
+
+      // Add a new task
+      function addTask() {
+        const text = taskInput.value.trim();
+        if (!text) return;
+        tasks.push({text, completed: false});
+        taskInput.value = '';
+        save();
+        render();
+      }
+
+      // Toggle completion state
+      function toggleComplete(idx) {
+        tasks[idx].completed = !tasks[idx].completed;
+        save();
+        render();
+      }
+
+      // Delete a task
+      function deleteTask(idx) {
+        tasks.splice(idx, 1);
+        save();
+        render();
+      }
+
+      // Event listeners
+      addBtn.addEventListener('click', addTask);
+      taskInput.addEventListener('keypress', e => {
+        if (e.key === 'Enter') addTask();
+      });
+
+      // Initial render
+      render();
+    </script>
+  </body>
+  </html>

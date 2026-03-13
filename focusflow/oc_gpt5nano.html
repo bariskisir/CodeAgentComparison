@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FocusFlow — Focused To-Do</title>
+  <style>
+    /* Base styling and pastel background */
+    :root{
+      --bg-start: #f7f6fb;
+      --bg-end:   #eaf6f0;
+      --card:     #ffffff;
+      --text:     #1f2937;
+      --muted:    #6b7280;
+      --border:   #e5e7eb;
+      --accent:   #6c8df6;
+    }
+
+    /* Page background and centering */
+    html, body {
+      height: 100%;
+    }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto;
+      color: var(--text);
+      /* soft pastel gradient background */
+      background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+      display: grid;
+      place-items: center;
+    }
+
+    /* Card container for the app */
+    .app {
+      width: min(680px, 92vw);
+      background: var(--card);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+      border: 1px solid rgba(0,0,0,0.04);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: .2px;
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      color: var(--muted);
+    }
+
+    /* Input row with Add button */
+    .inputRow {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    #taskInput {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 1rem;
+      outline: none;
+      transition: box-shadow .2s, border-color .2s;
+    }
+
+    #taskInput:focus {
+      border-color: #a6d8ff;
+      box-shadow: 0 0 0 4px rgba(106, 159, 255, .15);
+    }
+
+    .addBtn {
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #6ed6fa 0%, #4f8af6 100%);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .addBtn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(79, 138, 246, 0.4);
+    }
+
+    .addBtn:active { transform: translateY(0); }
+
+    /* Task list styling */
+    .taskList {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      transition: background .2s, transform .2s;
+    }
+
+    .task:hover {
+      background: #f9fbff;
+      transform: translateY(-1px);
+    }
+
+    .task.done .taskText {
+      text-decoration: line-through;
+      color: #6b7280;
+    }
+
+    .taskText {
+      font-size: 1rem;
+    }
+
+    .deleteBtn {
+      border: none;
+      background: transparent;
+      color: #9b1c1c;
+      font-size: 0.95rem;
+      cursor: pointer;
+      padding: 6px 9px;
+      border-radius: 8px;
+      transition: background .2s, color .2s;
+    }
+
+    .deleteBtn:hover {
+      background: #ffd7d7;
+      color: #b00020;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      margin-top: 16px;
+    }
+
+    /* Small screens: tighten up padding for mobile */
+    @media (max-width: 520px) {
+      .app { padding: 20px; }
+      h1 { font-size: 1.6rem; }
+      #taskInput { font-size: 0.95rem; padding: 10px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" aria-label="FocusFlow To-Do App">
+    <h1>FocusFlow</h1>
+    <p class="subtitle">A simple, elegant to-do list with persistent storage.</p>
+
+    <!-- Form to add tasks; Enter key triggers submit -->
+    <form id="taskForm" class="inputRow" autocomplete="off" aria-label="Add new task">
+      <input id="taskInput" type="text" placeholder="Add a task…" aria-label="New task" />
+      <button type="submit" class="addBtn" aria-label="Add task">Add</button>
+    </form>
+
+    <ul id="taskList" class="taskList" aria-label="Task list"></ul>
+
+    <p id="emptyState" class="empty" hidden>All set—no tasks yet. Add one to focus!</p>
+  </main>
+
+  <script>
+    // In-memory task store
+    let tasks = [];
+
+    // DOM references
+    const taskListEl = document.getElementById('taskList');
+    const taskInputEl = document.getElementById('taskInput');
+    const taskFormEl  = document.getElementById('taskForm');
+    const emptyStateEl = document.getElementById('emptyState');
+
+    // Load tasks from localStorage (if any) on startup
+    function loadTasks() {
+      const raw = localStorage.getItem('focusflow_tasks');
+      if (raw) {
+        try {
+          tasks = JSON.parse(raw);
+        } catch {
+          tasks = [];
+        }
+      } else {
+        tasks = [];
+      }
+      renderTasks();
+    }
+
+    // Persist current tasks to localStorage
+    function saveTasks() {
+      localStorage.setItem('focusflow_tasks', JSON.stringify(tasks));
+    }
+
+    // Create and append a single task DOM element
+    function renderTask(t) {
+      const li = document.createElement('li');
+      li.className = 'task' + (t.done ? ' done' : '');
+      li.dataset.id = t.id;
+      li.innerHTML = `
+        <span class="taskText">${escapeHtml(t.text)}</span>
+        <button class="deleteBtn" aria-label="Delete task">✕</button>
+      `;
+      taskListEl.appendChild(li);
+    }
+
+    // Render all tasks from the in-memory store
+    function renderTasks() {
+      taskListEl.innerHTML = '';
+      if (tasks.length === 0) {
+        emptyStateEl.hidden = false;
+      } else {
+        emptyStateEl.hidden = true;
+        tasks.forEach(renderTask);
+      }
+    }
+
+    // Escape HTML to avoid injection
+    function escapeHtml(s) {
+      return s
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // Add a new task from input
+    function addTask(text) {
+      const trimmed = (text || '').trim();
+      if (!trimmed) return;
+      const newTask = { id: Date.now(), text: trimmed, done: false };
+      tasks.push(newTask);
+      saveTasks();
+      renderTasks();
+    }
+
+    // Remove a task by id
+    function removeTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      saveTasks();
+      renderTasks();
+    }
+
+    // Toggle completion state of a task by id
+    function toggleTask(id) {
+      const t = tasks.find(x => x.id === id);
+      if (t) {
+        t.done = !t.done;
+        saveTasks();
+        renderTasks();
+      }
+    }
+
+    // Event delegation for task list interactions
+    taskListEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.deleteBtn');
+      if (btn) {
+        const li = btn.closest('.task');
+        if (!li) return;
+        const id = Number(li.dataset.id);
+        removeTask(id);
+        return;
+      }
+      // If not delete, toggle task completion when clicking the task row
+      const li = e.target.closest('.task');
+      if (li) {
+        const id = Number(li.dataset.id);
+        // If click originated from the delete button, ignore (handled above)
+        if (e.target.closest('.deleteBtn')) return;
+        toggleTask(id);
+      }
+    });
+
+    // Form submission (Add button or Enter key)
+    taskFormEl.addEventListener('submit', (e) => {
+      e.preventDefault();
+      addTask(taskInputEl.value);
+      taskInputEl.value = '';
+      taskInputEl.focus();
+    });
+
+    // Initialize app
+    document.addEventListener('DOMContentLoaded', loadTasks);
+  </script>
+  </body>
+</html>

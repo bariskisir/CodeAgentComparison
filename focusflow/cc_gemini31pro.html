@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FocusFlow - To-Do List</title>
+    <style>
+        /* CSS resets and base styles */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Soft pastel background and centered layout */
+        body {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Main application container */
+        .app-container {
+            background-color: rgba(255, 255, 255, 0.95);
+            width: 100%;
+            max-width: 450px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            font-size: 2rem;
+            letter-spacing: 1px;
+        }
+
+        /* Input section styling */
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        #task-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        #task-input:focus {
+            border-color: #fcb69f;
+        }
+
+        #add-btn {
+            background-color: #fcb69f;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+        }
+
+        #add-btn:hover {
+            background-color: #fa9c7a;
+        }
+
+        #add-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Task list styling */
+        #task-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .task-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #fff;
+            padding: 12px 15px;
+            border-radius: 8px;
+            border: 1px solid #eee;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            word-break: break-all;
+        }
+
+        .task-item:hover {
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            transform: translateY(-2px);
+        }
+
+        /* Styling for completed tasks */
+        .task-item.completed {
+            background-color: #f9f9f9;
+            opacity: 0.7;
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            color: #888;
+        }
+
+        .task-text {
+            flex: 1;
+            font-size: 1rem;
+            color: #444;
+            transition: color 0.3s ease;
+            margin-right: 15px;
+        }
+
+        /* Delete button styling */
+        .delete-btn {
+            background-color: transparent;
+            color: #ff6b6b;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 50%;
+            height: 32px;
+            width: 32px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .delete-btn:hover {
+            background-color: #ffebf0;
+            color: #ff4757;
+        }
+
+        /* Responsive adjustments for mobile devices */
+        @media (max-width: 400px) {
+            .app-container {
+                padding: 20px 15px;
+            }
+            #add-btn {
+                padding: 12px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>FocusFlow</h1>
+        <div class="input-group">
+            <input type="text" id="task-input" placeholder="Add a new task...">
+            <button id="add-btn">Add</button>
+        </div>
+        <ul id="task-list"></ul>
+    </div>
+
+    <script>
+        // DOM Elements
+        const taskInput = document.getElementById('task-input');
+        const addBtn = document.getElementById('add-btn');
+        const taskList = document.getElementById('task-list');
+
+        // State: Load tasks from localStorage or initialize empty array
+        let tasks = JSON.parse(localStorage.getItem('focusflow_tasks')) || [];
+
+        // Initialize the app by rendering existing tasks
+        function init() {
+            renderTasks();
+        }
+
+        // Save tasks to localStorage to persist state
+        function saveTasks() {
+            localStorage.setItem('focusflow_tasks', JSON.stringify(tasks));
+        }
+
+        // Add a new task to the list
+        function addTask() {
+            const taskText = taskInput.value.trim();
+
+            if (taskText !== '') {
+                const newTask = {
+                    id: Date.now(), // Unique ID based on timestamp
+                    text: taskText,
+                    completed: false
+                };
+
+                tasks.push(newTask);
+                saveTasks();
+                renderTasks();
+
+                // Clear the input field after adding
+                taskInput.value = '';
+                taskInput.focus();
+            }
+        }
+
+        // Toggle the completed status of a task
+        function toggleTask(id) {
+            tasks = tasks.map(task => {
+                if (task.id === id) {
+                    return { ...task, completed: !task.completed };
+                }
+                return task;
+            });
+            saveTasks();
+            renderTasks();
+        }
+
+        // Delete a task from the list
+        function deleteTask(id) {
+            tasks = tasks.filter(task => task.id !== id);
+            saveTasks();
+            renderTasks();
+        }
+
+        // Render the UI based on the current tasks array
+        function renderTasks() {
+            // Clear the current list
+            taskList.innerHTML = '';
+
+            tasks.forEach(task => {
+                // Create the list item container
+                const li = document.createElement('li');
+                li.className = `task-item ${task.completed ? 'completed' : ''}`;
+
+                // Clicking the list item toggles its completion status
+                li.addEventListener('click', (e) => {
+                    // Prevent toggling if the delete button was clicked
+                    if (!e.target.classList.contains('delete-btn')) {
+                        toggleTask(task.id);
+                    }
+                });
+
+                // Create the span for holding the task text
+                const textSpan = document.createElement('span');
+                textSpan.className = 'task-text';
+                textSpan.textContent = task.text;
+
+                // Create the delete button
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'delete-btn';
+                deleteBtn.innerHTML = '&times;'; // HTML entity for 'X'
+                deleteBtn.setAttribute('aria-label', 'Delete task');
+
+                // Delete task when the button is clicked
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation(); // Stop event bubbling to the li
+                    deleteTask(task.id);
+                });
+
+                // Append text and delete button to the list item
+                li.appendChild(textSpan);
+                li.appendChild(deleteBtn);
+
+                // Append the list item to the unsorted list
+                taskList.appendChild(li);
+            });
+        }
+
+        // Event Listeners
+
+        // Listen for clicks on the 'Add' button
+        addBtn.addEventListener('click', addTask);
+
+        // Listen for 'Enter' key presses in the input field
+        taskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        });
+
+        // Run initialization on page load
+        init();
+    </script>
+</body>
+</html>
